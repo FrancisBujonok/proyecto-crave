@@ -315,7 +315,7 @@ const MENU_DEMO = {
           "destacado": false,
           "orden": 1,
           "gaseosasAElegir": 1,
-          "salsasAElegir": 1
+          "salsasAElegir": 0
         },
         {
           "id": "ham-sweet",
@@ -333,7 +333,7 @@ const MENU_DEMO = {
           "destacado": false,
           "orden": 2,
           "gaseosasAElegir": 1,
-          "salsasAElegir": 1
+          "salsasAElegir": 0
         },
         {
           "id": "ham-crispy",
@@ -351,7 +351,7 @@ const MENU_DEMO = {
           "destacado": false,
           "orden": 3,
           "gaseosasAElegir": 1,
-          "salsasAElegir": 1
+          "salsasAElegir": 0
         }
       ]
     },

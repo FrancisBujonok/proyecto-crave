@@ -10,7 +10,7 @@
 -- y las fotos cargadas con sql/07-fotos-faltantes.sql (corré ese archivo de nuevo después).
 --
 -- Precios: lista del cliente del 27/10/2026. "precio" es el normal y "precio_promo" el de lanzamiento.
--- Incluye lo de los archivos 10, 11 y 12: gaseosas y salsas a elección (una por persona) y descripciones sin la gaseosa.
+-- Incluye lo de los archivos 10 a 13: gaseosas y salsas a elección (una por persona; las hamburguesas XL sin salsa) y descripciones sin la gaseosa.
 -- =====================================================================
 
 -- ---------- 1) Columnas nuevas (si ya existen, no pasa nada) ----------
@@ -87,9 +87,9 @@ insert into productos (id, categoria_id, nombre, descripcion, precio, precio_pro
   ('nin-sweet', 'ninos', 'Combo kids sweet', 'Sweet crave mediana + papas.', 14000, 11500, 'hamburguesa', 'img/productos/sweet-crave-ninos.jpg', 'Niños', false, 5, 1, 1, false),
 
   -- HAMBURGUESAS
-  ('ham-fresh', 'hamburguesas', 'Fresh chicken XL', 'Medallón de pollo frito, salsa ranch, salsa alioli, lechuga, pepinillos y cheddar.', 17000, 13500, 'hamburguesa', 'img/productos/fresh-chicken-grande.jpg', 'XL', false, 1, 1, 1, false),
-  ('ham-sweet', 'hamburguesas', 'Sweet crave XL', 'Medallón de pollo, jalea de barbacoa, cheddar y salsa de la casa.', 18000, 14500, 'hamburguesa', 'img/productos/sweet-crave-grande.jpg', 'XL', false, 2, 1, 1, false),
-  ('ham-crispy', 'hamburguesas', 'Crispy club XL', 'Medallón de pollo frito, lechuga, tomate, salsa de la casa, panceta y cheddar.', 17000, 13500, 'hamburguesa', 'img/productos/crispy-club-grande.jpg', 'XL', false, 3, 1, 1, false),
+  ('ham-fresh', 'hamburguesas', 'Fresh chicken XL', 'Medallón de pollo frito, salsa ranch, salsa alioli, lechuga, pepinillos y cheddar.', 17000, 13500, 'hamburguesa', 'img/productos/fresh-chicken-grande.jpg', 'XL', false, 1, 1, 0, false),
+  ('ham-sweet', 'hamburguesas', 'Sweet crave XL', 'Medallón de pollo, jalea de barbacoa, cheddar y salsa de la casa.', 18000, 14500, 'hamburguesa', 'img/productos/sweet-crave-grande.jpg', 'XL', false, 2, 1, 0, false),
+  ('ham-crispy', 'hamburguesas', 'Crispy club XL', 'Medallón de pollo frito, lechuga, tomate, salsa de la casa, panceta y cheddar.', 17000, 13500, 'hamburguesa', 'img/productos/crispy-club-grande.jpg', 'XL', false, 3, 1, 0, false),
 
   -- BEBIDAS: también son las gaseosas que se eligen dentro de los combos. Si marcás una como agotada, deja de ofrecerse en todos lados.
   ('beb-coca', 'bebidas', 'Coca-Cola', 'Gaseosa individual.', 4000, 3500, 'gaseosa', 'img/productos/gaseosa-coca.jpg', null, false, 1, 0, 0, false),

@@ -11,7 +11,7 @@
 --     solo en la ventana que se abre al tocar "+" en un combo (junto con las gaseosas).
 --   - Agrega a productos la columna "salsas_a_elegir": cuántas salsas elige el cliente (0 = ninguna).
 --   - Una salsa por persona, igual que las gaseosas: cada producto que lleva gaseosas lleva la misma cantidad de salsas
---     (combos, familiares, menú niños y hamburguesas XL). Popcrave, papas, aros, bebidas y tacos no llevan.
+--     (combos, familiares y menú niños). Hamburguesas XL, popcrave, papas, aros, bebidas y tacos no llevan.
 --   - No toca precios, pedidos, fotos ni el "agotado" de los productos.
 -- Se puede correr más de una vez: no pisa el "agotado" de las salsas. Ojo: vuelve a poner "una salsa por persona"
 -- en todos los productos, así que si después cambiaste a mano cuántas salsas lleva alguno, hay que repetir ese cambio.
@@ -44,14 +44,16 @@ on conflict (id) do update set nombre = excluded.nombre, orden = excluded.orden;
 
 -- ---------- 4) Una salsa por persona ----------
 -- Los productos que llevan gaseosas llevan la misma cantidad de salsas:
--- Combo individual 1, Combo para 2: 2, Combo para 3: 3, Familiar 4/5/6, menú niños 1 y hamburguesas XL 1.
+-- Combo individual 1, Combo para 2: 2, Combo para 3: 3, Familiar 4/5/6 y menú niños 1.
+-- Las hamburguesas XL vienen sin salsa (llevan gaseosa, pero no salsa a elección).
 update productos set salsas_a_elegir = gaseosas_a_elegir;
+update productos set salsas_a_elegir = 0 where categoria_id = 'hamburguesas';
 
 commit;
 
 -- ---------- 5) Control ----------
 -- Supabase muestra solo el resultado de la ÚLTIMA consulta: los productos que llevan salsa.
--- Tienen que ser 14 filas, con la misma cantidad en las dos columnas.
+-- Tienen que ser 11 filas, con la misma cantidad en las dos columnas.
 -- (Las 4 salsas se ven en Table Editor -> salsas.)
 select c.nombre as categoria, p.nombre, p.gaseosas_a_elegir, p.salsas_a_elegir
 from productos p join categorias c on c.id = p.categoria_id

@@ -55,6 +55,7 @@ Si `dotnet run` muestra un error, copiá el mensaje completo y mandámelo.
 | `sql/12-salsas.sql` | Crea la tabla `salsas` (4 sabores) y la columna `productos.salsas_a_elegir` (una por persona, igual que las gaseosas). Correrlo ANTES de subir el código de las salsas. |
 | `Services/Opciones.cs` | Las reglas de las gaseosas y salsas que se eligen dentro de un combo (cuántas, "No quiero...", agotadas) y el texto del detalle. |
 | `Models/Salsa.cs` | Una fila de la tabla `salsas`. |
+| `sql/13-hamburguesas-sin-salsa.sql` | Las hamburguesas XL dejan de llevar salsa a elección (siguen con gaseosa). No hace falta subir código. |
 | `Services/Precios.cs` | La única regla de precios: qué se cobra (normal o de lanzamiento), qué se tacha y el porcentaje de descuento. |
 | `Services/ArmarCarta.cs` | Arma la carta que recibe la página (`Models/Carta.cs`) con los precios de hoy ya calculados. |
 | `wwwroot/favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest` | Ícono de la pestaña, del iPhone y de Android (la "A" roja del logo sobre negro). |
@@ -184,7 +185,7 @@ Las papas y el resto van en la descripción. La descripción no menciona la gase
 
 ## Gaseosas y salsas a elección
 
-Algunos productos (Combo individual, Combo para 2 y 3, Familiar para 4, 5 y 6, menú niños y hamburguesas XL) llevan gaseosas y salsas a elección, una de cada por persona. Se define con las columnas `gaseosas_a_elegir` y `salsas_a_elegir` de `productos` (0 = ninguna).
+Algunos productos (Combo individual, Combo para 2 y 3, Familiar para 4, 5 y 6 y menú niños) llevan gaseosas y salsas a elección, una de cada por persona. Las hamburguesas XL llevan gaseosa pero vienen sin salsa. Se define con las columnas `gaseosas_a_elegir` y `salsas_a_elegir` de `productos` (0 = ninguna).
 - Las gaseosas son los productos de la categoría `bebidas`. Las salsas están en su propia tabla, `salsas` (Chick-fil-A, CRAVE, Honey gold, Hot mayo), porque no se venden sueltas: no aparecen como tarjetas en la carta.
 - Si en el panel marcás una gaseosa o una salsa como agotada, deja de ofrecerse en todos los combos.
 - El cliente elige todo en una sola ventana al tocar "+": un bloque de Gaseosas y otro de Salsas. Cada bloque tiene un botón "No quiero gaseosa" / "No quiero salsa"; el precio no cambia.
