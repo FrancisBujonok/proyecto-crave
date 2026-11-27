@@ -56,6 +56,7 @@ Si `dotnet run` muestra un error, copiá el mensaje completo y mandámelo.
 | `Services/Opciones.cs` | Las reglas de las gaseosas y salsas que se eligen dentro de un combo (cuántas, "No quiero...", agotadas) y el texto del detalle. |
 | `Models/Salsa.cs` | Una fila de la tabla `salsas`. |
 | `sql/13-hamburguesas-sin-salsa.sql` | Las hamburguesas XL dejan de llevar salsa a elección (siguen con gaseosa). No hace falta subir código. |
+| `sql/14-kids-y-salsas-sueltas.sql` | Los combos kids de hamburguesa dejan de llevar salsa a elección y se crea la categoría "Salsas" con las 4 salsas como productos que se compran aparte. No hace falta subir código. |
 | `Services/Precios.cs` | La única regla de precios: qué se cobra (normal o de lanzamiento), qué se tacha y el porcentaje de descuento. |
 | `Services/ArmarCarta.cs` | Arma la carta que recibe la página (`Models/Carta.cs`) con los precios de hoy ya calculados. |
 | `wwwroot/favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest` | Ícono de la pestaña, del iPhone y de Android (la "A" roja del logo sobre negro). |
@@ -185,8 +186,8 @@ Las papas y el resto van en la descripción. La descripción no menciona la gase
 
 ## Gaseosas y salsas a elección
 
-Algunos productos (Combo individual, Combo para 2 y 3, Familiar para 4, 5 y 6 y menú niños) llevan gaseosas y salsas a elección, una de cada por persona. Las hamburguesas XL llevan gaseosa pero vienen sin salsa. Se define con las columnas `gaseosas_a_elegir` y `salsas_a_elegir` de `productos` (0 = ninguna).
-- Las gaseosas son los productos de la categoría `bebidas`. Las salsas están en su propia tabla, `salsas` (Chick-fil-A, CRAVE, Honey gold, Hot mayo), porque no se venden sueltas: no aparecen como tarjetas en la carta.
+Algunos productos (Combo individual, Combo para 2 y 3, Familiar para 4, 5 y 6 y menú niños) llevan gaseosas y salsas a elección, una de cada por persona. Las hamburguesas XL y los combos kids de hamburguesa llevan gaseosa pero vienen sin salsa (la salsa se compra aparte, en la categoría "Salsas"). Se define con las columnas `gaseosas_a_elegir` y `salsas_a_elegir` de `productos` (0 = ninguna).
+- Las gaseosas son los productos de la categoría `bebidas`. Las salsas están en su propia tabla, `salsas` (Chick-fil-A, CRAVE, Honey gold, Hot mayo), para elegirlas dentro de un combo. Aparte, la categoría `salsas` de la carta vende las mismas 4 salsas sueltas (ids `ext-...`), con su propio precio.
 - Si en el panel marcás una gaseosa o una salsa como agotada, deja de ofrecerse en todos los combos.
 - El cliente elige todo en una sola ventana al tocar "+": un bloque de Gaseosas y otro de Salsas. Cada bloque tiene un botón "No quiero gaseosa" / "No quiero salsa"; el precio no cambia.
 - Queda guardado en `pedido_items.detalle`, por ejemplo: "Gaseosas: 2 × Coca-Cola, 1 × Sprite, 1 × Fanta; Salsas: 3 × CRAVE, 1 × Hot mayo" o "Sin gaseosa; Salsa: Honey gold". Las reglas (cuántas hacen falta, "No quiero...", agotadas) están en `Services/Opciones.cs`, y el JavaScript arma el mismo texto para mostrarlo en el cajón.
@@ -205,14 +206,14 @@ Todo lo que está bajo `/api/admin` exige la sesión iniciada (código en `Endpo
 
 ## Ticket impreso e impresión automática
 
-El panel puede imprimir un ticket por pedido (con el sello de CRAVE, número, horario de entrega, cliente, dirección, detalle, nota, total y cómo se cobra). Está pensado para pegarlo en la bolsa del envío. Todo está en `wwwroot/admin/admin.js` (busca "Impresión del ticket").
+El panel puede imprimir un ticket por pedido (con el sello de CRAVE, número, horario de entrega, cliente, dirección, detalle, nota y total; en los pedidos en efectivo, también cuánto cobrar y el vuelto). Está pensado para pegarlo en la bolsa del envío. Todo está en `wwwroot/admin/admin.js` (busca "Impresión del ticket").
 
 En el panel hay dos botones nuevos y uno en cada pedido:
 - **Imprimir solo: sí/no**: si está en "sí", esa PC imprime cada pedido nuevo apenas lo detecta (se consulta cada 10 segundos). Se guarda por navegador, así que el celular del dueño no imprime nada aunque abra el panel. Al activarlo, los pedidos que ya estaban en pantalla no se imprimen.
 - **Probar ticket**: imprime un pedido inventado, para ajustar el diseño y comprobar la impresora.
 - **Reimprimir ticket** (dentro de cada pedido): vuelve a imprimirlo si salió mal.
 
-Un pedido se imprime una sola vez: los ids ya impresos se guardan en el navegador (`localStorage`, clave `crave_impresos`). Los pedidos cancelados no se imprimen solos. Una transferencia sin confirmar sí se imprime al llegar, con el cartel "TRANSFERENCIA SIN CONFIRMAR".
+Un pedido se imprime una sola vez: los ids ya impresos se guardan en el navegador (`localStorage`, clave `crave_impresos`). Los pedidos cancelados no se imprimen solos. Las transferencias se imprimen al llegar, estén confirmadas o no, y el ticket no dice nada del pago (eso se revisa en el panel); solo los pedidos en efectivo llevan el recuadro "COBRAR".
 
 ### Preparar la laptop del local (una sola vez)
 

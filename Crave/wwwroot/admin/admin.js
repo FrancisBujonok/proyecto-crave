@@ -279,14 +279,11 @@ function horaTicket(fechaIso) {
   return new Date(fechaIso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: ZONA_HORARIA });
 }
 
-// Cómo se cobra, en pocas palabras (es lo que mira quien entrega)
+// Cómo se cobra, en pocas palabras (es lo que mira quien entrega).
+// Solo aparece en pedidos en efectivo. De las transferencias el ticket no dice nada: eso se revisa en el panel.
 function lineaPagoTicket(p) {
-  if (p.estadoPago === "efectivo") {
-    return "<b>COBRAR " + plata(p.total) + "</b>" + (p.abonaCon > 0 ? "<br>Abona con " + plata(p.abonaCon) + " · Vuelto " + plata(p.vuelto) : "<br>Paga justo");
-  }
-  if (p.estadoPago === "confirmado") return "<b>PAGADO</b> (transferencia)";
-  if (p.estadoPago === "sin_pago") return "<b>CANCELADO SIN PAGO</b>";
-  return "<b>TRANSFERENCIA SIN CONFIRMAR</b>";   // pendiente o demorado
+  if (p.estadoPago !== "efectivo") return "";
+  return "<b>COBRAR " + plata(p.total) + "</b>" + (p.abonaCon > 0 ? "<br>Abona con " + plata(p.abonaCon) + " · Vuelto " + plata(p.vuelto) : "<br>Paga justo");
 }
 
 // El HTML completo del ticket. Todo lo que escribió el cliente pasa por esc().
@@ -328,7 +325,7 @@ function ticketHTML(p) {
     '<hr>' + items + nota + '<hr>' +
     envio +
     '<div class="total"><span>TOTAL</span><span>' + plata(p.total) + '</span></div>' +
-    '<div class="pago">' + lineaPagoTicket(p) + '</div>' +
+    (lineaPagoTicket(p) ? '<div class="pago">' + lineaPagoTicket(p) + '</div>' : '') +
     '<div class="centro chico" style="margin-top:3mm">Pedido hecho a las ' + horaTicket(p.creadoEn) + '<br>' + esc(TICKET_PIE) + '</div>' +
     '</body></html>';
 }

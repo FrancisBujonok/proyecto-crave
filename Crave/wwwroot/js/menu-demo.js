@@ -234,7 +234,7 @@ const MENU_DEMO = {
           "destacado": false,
           "orden": 2,
           "gaseosasAElegir": 1,
-          "salsasAElegir": 1
+          "salsasAElegir": 0
         },
         {
           "id": "nin-fresh",
@@ -252,7 +252,7 @@ const MENU_DEMO = {
           "destacado": false,
           "orden": 3,
           "gaseosasAElegir": 1,
-          "salsasAElegir": 1
+          "salsasAElegir": 0
         },
         {
           "id": "nin-crispy",
@@ -270,7 +270,7 @@ const MENU_DEMO = {
           "destacado": false,
           "orden": 4,
           "gaseosasAElegir": 1,
-          "salsasAElegir": 1
+          "salsasAElegir": 0
         },
         {
           "id": "nin-sweet",
@@ -288,7 +288,7 @@ const MENU_DEMO = {
           "destacado": false,
           "orden": 5,
           "gaseosasAElegir": 1,
-          "salsasAElegir": 1
+          "salsasAElegir": 0
         }
       ]
     },
@@ -437,11 +437,92 @@ const MENU_DEMO = {
       ]
     },
     {
+      "id": "salsas",
+      "nombre": "Salsas",
+      "nota": "Para sumar a tu pedido",
+      "icono": "salsa",
+      "orden": 7,
+      "productos": [
+        {
+          "id": "ext-chickfila",
+          "categoriaId": "salsas",
+          "nombre": "Chick-fil-A",
+          "descripcion": "Pote de salsa.",
+          "precio": 1000,
+          "precioAntes": null,
+          "descuento": 0,
+          "icono": "salsa",
+          "imagen": null,
+          "etiqueta": null,
+          "agotado": false,
+          "proximamente": false,
+          "destacado": false,
+          "orden": 1,
+          "gaseosasAElegir": 0,
+          "salsasAElegir": 0
+        },
+        {
+          "id": "ext-crave",
+          "categoriaId": "salsas",
+          "nombre": "CRAVE",
+          "descripcion": "Pote de salsa.",
+          "precio": 1000,
+          "precioAntes": null,
+          "descuento": 0,
+          "icono": "salsa",
+          "imagen": null,
+          "etiqueta": null,
+          "agotado": false,
+          "proximamente": false,
+          "destacado": false,
+          "orden": 2,
+          "gaseosasAElegir": 0,
+          "salsasAElegir": 0
+        },
+        {
+          "id": "ext-honey",
+          "categoriaId": "salsas",
+          "nombre": "Honey gold",
+          "descripcion": "Pote de salsa.",
+          "precio": 1000,
+          "precioAntes": null,
+          "descuento": 0,
+          "icono": "salsa",
+          "imagen": null,
+          "etiqueta": null,
+          "agotado": false,
+          "proximamente": false,
+          "destacado": false,
+          "orden": 3,
+          "gaseosasAElegir": 0,
+          "salsasAElegir": 0
+        },
+        {
+          "id": "ext-hotmayo",
+          "categoriaId": "salsas",
+          "nombre": "Hot mayo",
+          "descripcion": "Pote de salsa.",
+          "precio": 1000,
+          "precioAntes": null,
+          "descuento": 0,
+          "icono": "salsa",
+          "imagen": null,
+          "etiqueta": null,
+          "agotado": false,
+          "proximamente": false,
+          "destacado": false,
+          "orden": 4,
+          "gaseosasAElegir": 0,
+          "salsasAElegir": 0
+        }
+      ]
+    },
+    {
       "id": "tacos",
       "nombre": "Tacos",
       "nota": "Próximamente",
       "icono": "taco",
-      "orden": 7,
+      "orden": 8,
       "productos": [
         {
           "id": "tac-pollo",
