@@ -134,6 +134,12 @@ input { width: 100%; padding: 14px; font: inherit; color: var(--texto); backgrou
 .dialogo::backdrop { background: rgba(0, 0, 0, .7); }
 .dialogo h2 { font-size: 1.125rem; font-weight: 900; }
 .dialogo small { color: var(--apagado); font-size: .75rem; }
+.foto-bloque { display: grid; gap: 6px; }
+.foto-titulo { font-weight: 700; font-size: .875rem; }
+.foto-fila { display: flex; align-items: center; gap: 10px; }
+.foto-vista { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1.5px solid var(--linea); background: var(--fondo); }
+.foto-sin { display: grid; place-items: center; width: 64px; height: 64px; font-size: .6875rem; color: var(--apagado); border: 1.5px dashed var(--linea); border-radius: 10px; text-align: center; }
+.foto-fila .btn-estado { flex: 1; min-height: 44px; }
 .dialogo-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* ---------- Pantallas grandes ---------- */

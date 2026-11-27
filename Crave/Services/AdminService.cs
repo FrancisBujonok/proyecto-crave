@@ -98,7 +98,8 @@ public class AdminService : IAdminService
                     Precio = producto.Precio,
                     PrecioPromo = producto.PrecioPromo,
                     Agotado = producto.Agotado,
-                    Proximamente = producto.Proximamente
+                    Proximamente = producto.Proximamente,
+                    Imagen = producto.Imagen
                 });
             }
         }
@@ -107,17 +108,20 @@ public class AdminService : IAdminService
 
     // Marca un producto como agotado (o lo vuelve a habilitar). La carta de los clientes lo refleja al recargar.
     // Si es una gaseosa, deja de ofrecerse también en los combos.
+    // Si es una salsa que se vende suelta (tiene SalsaId), la misma salsa también cambia en los combos: es la misma salsa.
     public async Task<ResultadoAdmin> CambiarAgotado(string id, bool agotado)
     {
         var producto = await _db.Productos.FirstOrDefaultAsync(p => p.Id == id);
         if (producto == null)
             return ResultadoAdmin.NoExiste("Ese producto no existe.");
 
-        if (producto.Agotado != agotado)
+        producto.Agotado = agotado;
+        if (producto.SalsaId != null)
         {
-            producto.Agotado = agotado;
-            await _db.SaveChangesAsync();
+            var salsa = await _db.Salsas.FirstOrDefaultAsync(s => s.Id == producto.SalsaId);
+            if (salsa != null) salsa.Agotado = agotado;
         }
+        await _db.SaveChangesAsync();   // si nada cambió, EF no escribe nada
         return ResultadoAdmin.Hecho();
     }
 
@@ -149,17 +153,44 @@ public class AdminService : IAdminService
     }
 
     // Marca una salsa como agotada (o la vuelve a habilitar). Deja de ofrecerse en todos los combos al recargar la carta.
+    // Si esa salsa también se vende suelta (productos con SalsaId igual a esta), esos productos pasan a agotados también.
     public async Task<ResultadoAdmin> CambiarSalsaAgotada(string id, bool agotado)
     {
         var salsa = await _db.Salsas.FirstOrDefaultAsync(s => s.Id == id);
         if (salsa == null)
             return ResultadoAdmin.NoExiste("Esa salsa no existe.");
 
-        if (salsa.Agotado != agotado)
+        salsa.Agotado = agotado;
+        var sueltas = await _db.Productos.Where(p => p.SalsaId == id).ToListAsync();
+        foreach (var suelta in sueltas)
+            suelta.Agotado = agotado;
+        await _db.SaveChangesAsync();   // se guarda todo junto: o cambian los dos lados o no cambia ninguno
+        return ResultadoAdmin.Hecho();
+    }
+
+    // Sube la foto de un producto (o reemplaza la que tenía). La foto se guarda en la tabla producto_imagenes y el producto
+    // pasa a apuntar a ella con su columna "imagen". La carta de los clientes la ve al recargar.
+    public async Task<ResultadoAdmin> GuardarImagen(string id, byte[] contenido)
+    {
+        string? motivo = ImagenesReglas.MotivoInvalido(contenido);
+        if (motivo != null)
+            return ResultadoAdmin.Invalido(motivo);
+
+        var producto = await _db.Productos.FirstOrDefaultAsync(p => p.Id == id);
+        if (producto == null)
+            return ResultadoAdmin.NoExiste("Ese producto no existe.");
+
+        var ahora = DateTime.UtcNow;
+        var imagen = await _db.ProductoImagenes.FirstOrDefaultAsync(i => i.ProductoId == id);
+        if (imagen == null)
         {
-            salsa.Agotado = agotado;
-            await _db.SaveChangesAsync();
+            imagen = new ProductoImagen { ProductoId = id };
+            _db.ProductoImagenes.Add(imagen);
         }
+        imagen.Contenido = contenido;
+        imagen.ActualizadoEn = ahora;
+        producto.Imagen = ImagenesReglas.Direccion(id, new DateTimeOffset(ahora).ToUnixTimeMilliseconds());
+        await _db.SaveChangesAsync();
         return ResultadoAdmin.Hecho();
     }
 

@@ -65,6 +65,23 @@ app.MapGet("/api/menu", async (CraveDb db, IConfigService config) =>
     return ArmarCarta.Desde(categorias, zonas, salsas, promoActiva);
 }).RequireRateLimiting(Limites.PoliticaLectura);
 
+// Las fotos que se subieron desde el panel (las que vienen en el repositorio se sirven como archivos, desde wwwroot).
+// La dirección de cada foto lleva "?v=" con la fecha de subida, así que el navegador puede guardarla "para siempre":
+// cuando se sube una foto nueva, la dirección cambia y se pide de nuevo.
+app.MapGet("/api/imagenes/{id}", async (string id, CraveDb db, HttpContext http) =>
+{
+    var contenido = await db.ProductoImagenes
+        .Where(i => i.ProductoId == id)
+        .Select(i => i.Contenido)   // solo los bytes, nada más
+        .FirstOrDefaultAsync();
+    if (contenido == null)
+        return Results.NotFound();
+
+    http.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    http.Response.Headers["X-Content-Type-Options"] = "nosniff";   // que el navegador no la trate como otra cosa que una imagen
+    return Results.File(contenido, "image/jpeg");
+}).RequireRateLimiting(Limites.PoliticaLectura);
+
 // Para monitores externos (UptimeRobot, etc.): responde 200 si el servidor y la base funcionan, 503 si la base falla.
 // Acepta GET y HEAD porque algunos monitores usan HEAD. No devuelve datos: solo si está todo bien.
 // Cada visita también mantiene despierto el servidor de Render (plan gratuito) y activo el proyecto de Supabase.

@@ -59,7 +59,7 @@
       </section>
 
       <section id="vista-productos" hidden>
-        <p class="ayuda">Tocá el lápiz para cambiar el precio de un producto. Marcá "Agotado" y el producto deja de poder pedirse. Si es una gaseosa o una salsa, tampoco se ofrece en los combos. Los clientes lo ven al recargar la carta.
+        <p class="ayuda">Tocá el lápiz para cambiar el precio o la foto de un producto. Marcá "Agotado" y el producto deja de poder pedirse. Si es una gaseosa o una salsa, tampoco se ofrece en los combos. Los clientes lo ven al recargar la carta.
           El precio de lanzamiento aparece al lado del normal y solo se cobra con los precios de lanzamiento activados (el cartel de arriba).</p>
         <div id="lista-productos"></div>
       </section>
@@ -128,6 +128,19 @@
           <small>Tiene que ser menor que el precio normal. Solo se cobra con los precios de lanzamiento activados.</small>
         </div>
         <small>Rige desde el próximo pedido. Los pedidos ya hechos no cambian.</small>
+
+        <!-- Foto del producto: se sube apenas se elige el archivo (no espera al botón Guardar) -->
+        <div class="foto-bloque">
+          <span class="foto-titulo">Foto</span>
+          <div class="foto-fila">
+            <img id="foto-vista" class="foto-vista" alt="" hidden>
+            <span id="foto-sin" class="foto-sin">Sin foto</span>
+            <button type="button" class="btn-estado secundario" id="boton-foto" data-accion="elegir-foto">Subir foto nueva</button>
+            <input id="foto-archivo" type="file" accept="image/*" hidden>
+          </div>
+          <small id="foto-estado" role="status"></small>
+        </div>
+
         <p class="error" id="precio-error" role="alert"></p>
         <div class="dialogo-botones">
           <button type="button" class="btn-estado secundario" data-accion="cerrar-precio">Cancelar</button>

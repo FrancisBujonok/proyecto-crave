@@ -1,5 +1,6 @@
 using Crave.Models;
 using Crave.Services;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace Crave.Endpoints;
 
@@ -57,6 +58,27 @@ public static class AdminPanelEndpoints
         // Cambiar el precio. Body: { "precio": 17900, "precioPromo": 14000 } (precioPromo null si el producto no tiene)
         admin.MapPatch("/productos/{id}/precio", async (string id, CambioPrecio cambio, IAdminService servicio) =>
             Responder(await servicio.CambiarPrecio(id, cambio.Precio, cambio.PrecioPromo)));
+
+        // Subir o reemplazar la foto de un producto. El cuerpo es el JPEG tal cual (el panel lo achica antes de mandarlo).
+        // El servidor acepta cuerpos de 64 KB como máximo; acá se sube el tope solo para esta dirección (que exige sesión).
+        admin.MapPut("/productos/{id}/imagen", async (string id, HttpRequest peticion, IAdminService servicio) =>
+        {
+            var tope = peticion.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
+            if (tope != null && !tope.IsReadOnly)
+                tope.MaxRequestBodySize = ImagenesReglas.TamanoMaximo + 1;
+
+            using var memoria = new MemoryStream();
+            try
+            {
+                await peticion.Body.CopyToAsync(memoria);
+            }
+            catch (BadHttpRequestException)
+            {
+                // El cuerpo pasó el tope: no leemos más y avisamos
+                return Results.Json(new { error = "La foto pesa demasiado (máximo 800 KB)." }, statusCode: StatusCodes.Status413PayloadTooLarge);
+            }
+            return Responder(await servicio.GuardarImagen(id, memoria.ToArray()));
+        });
 
         // Salsas: lista y "agotada". Body: { "agotado": true }
         admin.MapGet("/salsas", async (IAdminService servicio) =>

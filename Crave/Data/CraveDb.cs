@@ -17,6 +17,7 @@ public class CraveDb : DbContext, IDataProtectionKeyContext
     public DbSet<PedidoItem> PedidoItems => Set<PedidoItem>();
     public DbSet<Configuracion> Configuraciones => Set<Configuracion>();   // una sola fila: la configuración del local
     public DbSet<Salsa> Salsas => Set<Salsa>();   // las salsas que se eligen dentro de los combos
+    public DbSet<ProductoImagen> ProductoImagenes => Set<ProductoImagen>();   // las fotos subidas desde el panel
 
     // Claves con las que ASP.NET firma la cookie de sesión del panel. Se guardan en la base
     // porque el servidor de Render se borra y se recrea en cada deploy: si las claves vivieran en el disco,
@@ -34,6 +35,8 @@ public class CraveDb : DbContext, IDataProtectionKeyContext
         modelo.Entity<DataProtectionKey>().ToTable("claves_sesion");
         modelo.Entity<Configuracion>().ToTable("configuracion");
         modelo.Entity<Salsa>().ToTable("salsas");
+        modelo.Entity<ProductoImagen>().ToTable("producto_imagenes");
+        modelo.Entity<ProductoImagen>().HasKey(i => i.ProductoId);   // una sola foto por producto
         modelo.Entity<Configuracion>().Property(c => c.Id).ValueGeneratedNever();   // el id siempre es 1, no lo numera la base
 
         // Una categoría tiene muchos productos

@@ -689,7 +689,7 @@ function dibujarProductos() {
   if (salsas.length > 0) {
     html += '<div class="grupo"><h2>Salsas de los combos</h2>' + salsas.map(s =>
       '<div class="producto' + (s.agotado ? ' agotado' : '') + '">' +
-      '<span class="producto-nombre">' + esc(s.nombre) + '<span class="producto-precio">Se elige dentro de los combos</span></span>' +
+      '<span class="producto-nombre">' + esc(s.nombre) + '<span class="producto-precio">Se elige dentro de los combos. Si la marcás agotada, también deja de venderse suelta.</span></span>' +
       '<button type="button" class="interruptor" role="switch" aria-checked="' + s.agotado + '" aria-label="Agotada: ' + esc(s.nombre) + '" ' +
       'data-accion="salsa-agotada" data-id="' + esc(s.id) + '" data-agotado="' + (!s.agotado) + '">' + (s.agotado ? 'Agotada' : 'Disponible') + '</button>' +
       '</div>'
@@ -768,10 +768,90 @@ function abrirPrecio(id) {
   const tienePromo = producto.precioPromo != null;
   $("precio-promo-campo").hidden = !tienePromo;
   $("precio-promo").value = tienePromo ? producto.precioPromo : "";
+  mostrarFotoActual(producto);
+  $("foto-estado").textContent = "";
   $("dialogo-precio").showModal();
   $("precio-normal").focus();
   $("precio-normal").select();
 }
+
+// La ruta de la foto viene como "img/productos/x.jpg" (archivo del repositorio) o "/api/imagenes/..." (subida desde el panel).
+// Como el panel está en /admin/, a las rutas sin "/" hay que agregarles una para que apunten a la raíz del sitio.
+function rutaFoto(ruta) {
+  if (!ruta) return "";
+  return /^(\/|https?:)/.test(ruta) ? ruta : "/" + ruta;
+}
+
+function mostrarFotoActual(producto) {
+  const ruta = rutaFoto(producto.imagen);
+  $("foto-vista").hidden = !ruta;
+  $("foto-sin").hidden = !!ruta;
+  if (ruta) $("foto-vista").src = ruta;
+}
+
+// Achica la foto y la convierte a JPEG antes de subirla: las fotos del celular pesan varios MB y la tienda
+// no necesita más de 1000 píxeles de lado. Devuelve un Blob (el archivo ya listo).
+const FOTO_LADO_MAXIMO = 1000;
+const FOTO_PESO_MAXIMO = 800 * 1024;   // el mismo tope que ImagenesReglas.TamanoMaximo en el servidor
+
+async function prepararFoto(archivo) {
+  const imagen = await createImageBitmap(archivo);   // respeta la orientación de las fotos sacadas con el celular
+  const escala = Math.min(1, FOTO_LADO_MAXIMO / Math.max(imagen.width, imagen.height));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = Math.round(imagen.width * escala);
+  lienzo.height = Math.round(imagen.height * escala);
+  const contexto = lienzo.getContext("2d");
+  contexto.fillStyle = "#fff";   // el JPEG no tiene transparencia: lo transparente queda blanco
+  contexto.fillRect(0, 0, lienzo.width, lienzo.height);
+  contexto.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+  imagen.close();
+
+  // Si pesa de más, se baja la calidad de a poco
+  for (const calidad of [0.85, 0.7, 0.55, 0.4]) {
+    const blob = await new Promise(resolver => lienzo.toBlob(resolver, "image/jpeg", calidad));
+    if (blob && blob.size <= FOTO_PESO_MAXIMO) return blob;
+  }
+  throw new Error("foto-pesada");
+}
+
+$("foto-archivo").addEventListener("change", async () => {
+  const archivo = $("foto-archivo").files[0];
+  $("foto-archivo").value = "";   // para poder elegir de nuevo el mismo archivo
+  if (!archivo || editandoPrecioId === null) return;
+  const id = editandoPrecioId;
+  const estado = $("foto-estado");
+
+  $("boton-foto").disabled = true;
+  estado.textContent = "Subiendo la foto...";
+  try {
+    const blob = await prepararFoto(archivo);
+    const respuesta = await fetch("/api/admin/productos/" + encodeURIComponent(id) + "/imagen", {
+      method: "PUT",
+      headers: { "Content-Type": "image/jpeg" },
+      body: blob
+    });
+    if (respuesta.status === 401) {
+      mostrarLogin("Tu sesión venció. Entrá de nuevo.");
+      cerrarPrecio();
+      return;
+    }
+    const datos = await respuesta.json().catch(() => null);
+    if (!respuesta.ok) {
+      estado.textContent = (datos && datos.error) || "No se pudo subir la foto. Probá de nuevo.";
+      return;
+    }
+    await cargarProductos();   // volvemos a pedir la lista para tener la dirección nueva de la foto
+    const producto = productos.find(p => p.id === id);
+    if (producto && editandoPrecioId === id) mostrarFotoActual(producto);
+    estado.textContent = "Foto actualizada. Los clientes la ven al recargar la carta.";
+  } catch (error) {
+    estado.textContent = error.message === "foto-pesada"
+      ? "La foto es demasiado pesada. Probá con otra."
+      : "No se pudo leer esa foto o no hay conexión. Probá con otra (JPG o PNG).";
+  } finally {
+    $("boton-foto").disabled = false;
+  }
+});
 
 function cerrarPrecio() {
   editandoPrecioId = null;
@@ -850,6 +930,8 @@ $("panel").addEventListener("click", async (evento) => {
       abrirPrecio(boton.dataset.id);
     } else if (accion === "cerrar-precio") {
       cerrarPrecio();
+    } else if (accion === "elegir-foto") {
+      $("foto-archivo").click();
     } else if (accion === "filtro") {
       filtro = boton.dataset.filtro;
       dibujarPedidos();

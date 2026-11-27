@@ -57,6 +57,9 @@ Si `dotnet run` muestra un error, copiá el mensaje completo y mandámelo.
 | `Models/Salsa.cs` | Una fila de la tabla `salsas`. |
 | `sql/13-hamburguesas-sin-salsa.sql` | Las hamburguesas XL dejan de llevar salsa a elección (siguen con gaseosa). No hace falta subir código. |
 | `sql/14-kids-y-salsas-sueltas.sql` | Los combos kids de hamburguesa dejan de llevar salsa a elección y se crea la categoría "Salsas" con las 4 salsas como productos que se compran aparte. No hace falta subir código. |
+| `sql/15-fotos-y-salsas-ligadas.sql` | Crea la tabla `producto_imagenes` (fotos subidas desde el panel) y la columna `productos.salsa_id` (liga cada salsa suelta con su salsa de los combos). Correrlo DESPUÉS del 14 y ANTES de subir el código. |
+| `Models/ProductoImagen.cs` | Una fila de la tabla `producto_imagenes`: la foto de un producto (los bytes del JPEG). |
+| `Services/ImagenesReglas.cs` | Reglas de las fotos subidas: que sean JPEG y no pasen de 800 KB, y la dirección con la que la carta las pide. |
 | `Services/Precios.cs` | La única regla de precios: qué se cobra (normal o de lanzamiento), qué se tacha y el porcentaje de descuento. |
 | `Services/ArmarCarta.cs` | Arma la carta que recibe la página (`Models/Carta.cs`) con los precios de hoy ya calculados. |
 | `wwwroot/favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest` | Ícono de la pestaña, del iPhone y de Android (la "A" roja del logo sobre negro). |
@@ -195,6 +198,10 @@ Algunos productos (Combo individual, Combo para 2 y 3, Familiar para 4, 5 y 6 y 
 ## Panel de administración (/admin)
 
 Es la pantalla del local: pedidos de hoy (se actualiza sola cada 10 segundos), cambio de estado, productos agotados y cambio de precios.
+
+**Cambiar la foto de un producto:** en la misma ventanita del lápiz, botón "Subir foto nueva". Se elige una foto del celular o de la PC y se sube sola: el panel la achica a 1000 píxeles de lado y la convierte a JPEG (lo transparente queda blanco), así que no hace falta prepararla. Los clientes la ven al recargar la carta. La foto se guarda en la base (tabla `producto_imagenes`) y no como archivo, porque el servidor de Render se borra en cada deploy. Se sirve desde `GET /api/imagenes/{id}`. Las fotos que vienen en el repositorio (`wwwroot/img/productos`) siguen andando igual, hasta que subas una nueva para ese producto. La subida es `PUT /api/admin/productos/{id}/imagen`; es la única dirección que acepta cuerpos de más de 64 KB (el tope general está en `Program.cs`).
+
+**Salsas sueltas y salsas de los combos:** las 4 salsas que se venden aparte (productos `ext-...`) están ligadas con las de los combos por la columna `productos.salsa_id`. Marcar una salsa como agotada (en el grupo "Salsas de los combos" o en el producto suelto) la saca de los dos lados, y habilitarla la vuelve a poner en los dos. Esa sincronización la hace el panel: si cambiás `agotado` directo en Supabase, cambialo en `productos` y en `salsas`.
 
 **Cambiar un precio:** pestaña Productos, lápiz al lado del producto, escribir el precio nuevo y Guardar. Si el producto tiene precio de lanzamiento, también se edita ahí (tiene que ser menor que el normal). Rige desde el próximo pedido; los pedidos ya hechos no cambian. El servidor rechaza precios de $0 o de más de $1.000.000 (`Precios.PrecioMaximo`). Si cambiás un precio desde el panel, no vuelvas a correr un SQL de carga viejo (02, 08 o 14): pisaría el precio con el que traía el archivo. La dirección es `PATCH /api/admin/productos/{id}/precio`.
 

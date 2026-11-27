@@ -51,6 +51,7 @@ public class ProductoAdmin
     public int? PrecioPromo { get; set; }      // precio de lanzamiento (null = no tiene)
     public bool Agotado { get; set; }
     public bool Proximamente { get; set; }
+    public string? Imagen { get; set; }        // ruta de la foto (la ve el panel en la ventanita del lápiz)
 }
 
 // Resultado de un cambio: Ok = salió bien. Si no, Codigo es el número HTTP (400, 404, 409...) y Mensaje explica por qué.

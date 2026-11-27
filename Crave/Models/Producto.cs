@@ -27,4 +27,8 @@ public class Producto
 
     // Cuántas salsas elige el cliente (una por persona, como las gaseosas). 0 = ninguna. Las opciones salen de la tabla "salsas".
     public int SalsasAElegir { get; set; }
+
+    // Si el producto es una salsa que se vende suelta (Hot mayo, CRAVE...), acá va el id de esa misma salsa en la tabla "salsas"
+    // (por ejemplo "sal-hotmayo"). Sirve para que "agotada" valga en los dos lados: combos y venta suelta. null = no es una salsa.
+    public string? SalsaId { get; set; }
 }
