@@ -193,7 +193,7 @@ Algunos productos (Combo individual, Combo para 2 y 3, Familiar para 4, 5 y 6 y 
 
 ## Panel de administración (/admin)
 
-Es la pantalla del local: pedidos de hoy (se actualiza sola cada 15 segundos), cambio de estado y productos agotados.
+Es la pantalla del local: pedidos de hoy (se actualiza sola cada 10 segundos), cambio de estado y productos agotados.
 
 1. En Supabase, correr `sql/03-claves-sesion.sql` (una sola vez). Guarda las claves de la sesión para que un deploy no la cierre.
 2. Contraseña en tu PC: `dotnet user-secrets set "Admin:Password" "tu-contraseña-larga"` (10 caracteres o más).
@@ -202,6 +202,31 @@ Es la pantalla del local: pedidos de hoy (se actualiza sola cada 15 segundos), c
 
 Estados de un pedido: nuevo -> preparando -> listo -> entregado. Cancelar libera el lugar del horario. Un cancelado no se puede reactivar.
 Todo lo que está bajo `/api/admin` exige la sesión iniciada (código en `Endpoints/AdminEndpoints.cs` y `Endpoints/AdminPanelEndpoints.cs`).
+
+## Ticket impreso e impresión automática
+
+El panel puede imprimir un ticket por pedido (con el sello de CRAVE, número, horario de entrega, cliente, dirección, detalle, nota, total y cómo se cobra). Está pensado para pegarlo en la bolsa del envío. Todo está en `wwwroot/admin/admin.js` (busca "Impresión del ticket").
+
+En el panel hay dos botones nuevos y uno en cada pedido:
+- **Imprimir solo: sí/no**: si está en "sí", esa PC imprime cada pedido nuevo apenas lo detecta (se consulta cada 10 segundos). Se guarda por navegador, así que el celular del dueño no imprime nada aunque abra el panel. Al activarlo, los pedidos que ya estaban en pantalla no se imprimen.
+- **Probar ticket**: imprime un pedido inventado, para ajustar el diseño y comprobar la impresora.
+- **Reimprimir ticket** (dentro de cada pedido): vuelve a imprimirlo si salió mal.
+
+Un pedido se imprime una sola vez: los ids ya impresos se guardan en el navegador (`localStorage`, clave `crave_impresos`). Los pedidos cancelados no se imprimen solos. Una transferencia sin confirmar sí se imprime al llegar, con el cartel "TRANSFERENCIA SIN CONFIRMAR".
+
+### Preparar la laptop del local (una sola vez)
+
+1. Conectar la impresora por USB y prenderla. Instalar el driver de la impresora (si Windows solo trae "Generic / Text Only", el logo y el formato pueden no salir: hace falta un driver gráfico, por ejemplo el de impresoras POS-58 de 58 mm).
+2. En Configuración > Impresoras y escáneres, elegir la impresora y tocar **Establecer como predeterminada**. Desactivar "Permitir que Windows administre la impresora predeterminada".
+3. Crear un acceso directo de Chrome con este destino (el modo kiosco de impresión manda a la impresora predeterminada sin mostrar el cuadro de impresión):
+   `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing https://cravesunchales.onrender.com/admin/`
+   Importante: antes de abrirlo hay que cerrar todas las ventanas de Chrome, porque si Chrome ya estaba abierto ignora la opción. Usar siempre ese acceso directo.
+4. En Configuración > Sistema > Inicio/apagado y batería > Pantalla y suspensión: poner "Nunca" en apagar pantalla y suspender mientras está enchufada.
+5. Entrar al panel, tocar **Sonido: sí** (el navegador solo deja sonar después de un toque) y **Imprimir solo: sí**. Probar con **Probar ticket**.
+
+Si el ticket sale cortado a los costados, bajar `ANCHO_TICKET_MM` (48) en `admin.js`. La frase final se cambia en `TICKET_PIE`.
+
+Limitaciones: la laptop tiene que estar prendida con el panel abierto y la impresora con papel. Si el navegador se cierra o se reinicia la PC, hay que volver a abrir el acceso directo (los pedidos que llegaron mientras tanto se imprimen al abrir, si no estaban impresos).
 
 ## Confirmación de pago por transferencia
 

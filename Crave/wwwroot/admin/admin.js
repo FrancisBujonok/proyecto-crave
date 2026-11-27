@@ -2,7 +2,7 @@
 // Habla con la API /api/admin/... (el servidor exige la cookie de sesión en todas, salvo en el login).
 
 const ZONA_HORARIA = "America/Argentina/Buenos_Aires";
-const ACTUALIZAR_CADA_MS = 15000;   // los pedidos se vuelven a pedir cada 15 segundos
+const ACTUALIZAR_CADA_MS = 10000;   // los pedidos se vuelven a pedir cada 10 segundos
 
 // Qué botón principal le toca a cada estado: [estado siguiente, texto del botón]
 const SIGUIENTE = {
@@ -36,6 +36,11 @@ let temporizador = null;
 let idsNuevosVistos = null;   // ids de pedidos "nuevo" ya vistos (null = todavía no cargamos nada)
 let sonidoActivo = leerGuardado("crave_sonido") === "1";
 let audio = null;
+let autoImpresion = leerGuardado("crave_autoimpresion") === "1";   // true = esta PC imprime sola cada pedido nuevo
+let idsImpresos = new Set(leerLista("crave_impresos"));            // ids de pedidos que ya salieron por la impresora
+const colaImpresion = [];     // tickets esperando su turno (si llegan dos pedidos juntos, salen de a uno)
+let imprimiendo = false;
+let bloqueoPantalla = null;   // evita que la pantalla se apague mientras la impresión automática está activa
 
 // localStorage puede fallar (ventana privada, etc.), por eso va dentro de try/catch
 function leerGuardado(clave) {
@@ -43,6 +48,13 @@ function leerGuardado(clave) {
 }
 function guardar(clave, valor) {
   try { localStorage.setItem(clave, valor); } catch { /* si no se puede, no pasa nada */ }
+}
+// Lee una lista guardada como texto JSON. Si no hay nada o está rota, devuelve una lista vacía.
+function leerLista(clave) {
+  try {
+    const lista = JSON.parse(localStorage.getItem(clave) || "[]");
+    return Array.isArray(lista) ? lista : [];
+  } catch { return []; }
 }
 
 // ---------- Utilidades ----------
@@ -100,6 +112,8 @@ function mostrarPanel() {
   $("vista-login").hidden = true;
   $("panel").hidden = false;
   dibujarSonido();
+  dibujarImpresion();
+  if (autoImpresion) pedirPantallaEncendida();
   refrescar();
   clearInterval(temporizador);
   temporizador = setInterval(refrescar, ACTUALIZAR_CADA_MS);
@@ -143,7 +157,7 @@ $("form-login").addEventListener("submit", async (evento) => {
 
 // Se llama sola cada 15 segundos y al tocar "Actualizar".
 async function refrescar() {
-  if (document.hidden) return;   // con la pestaña en segundo plano no gastamos datos
+  if (document.hidden && !autoImpresion) return;   // en segundo plano no gastamos datos, salvo que esta PC imprima sola
   try {
     if (vista === "pedidos") await cargarPedidos();
     else if (vista === "productos") await cargarProductos();
@@ -190,6 +204,7 @@ function avisarNuevos() {
   const ids = new Set(pedidos.filter(p => p.estado === "nuevo").map(p => p.id));
   if (idsNuevosVistos !== null && [...ids].some(id => !idsNuevosVistos.has(id))) pitar();
   idsNuevosVistos = ids;
+  imprimirPendientes();
 }
 
 // ---------- Sonido ----------
@@ -236,6 +251,191 @@ function dibujarSonido() {
   boton.setAttribute("aria-pressed", sonidoActivo ? "true" : "false");
   // Si la página se recargó con el sonido en "sí", el audio se habilita con el primer toque en cualquier lado
   if (sonidoActivo && !audio) document.addEventListener("click", prepararAudio, { once: true });
+}
+
+// ---------- Impresión del ticket ----------
+// El ticket se arma como una página chica (papel térmico de 58 mm) y se manda a imprimir desde un marco invisible.
+// Para que salga SIN que aparezca el cuadro de impresión, Chrome tiene que abrirse con el modo "kiosk-printing"
+// (ver LEEME.md) y la impresora del local tiene que ser la predeterminada de Windows.
+
+const ANCHO_TICKET_MM = 48;                      // zona imprimible de un rollo de 58 mm (si queda cortado, bajar este número)
+const TICKET_PIE = "¡Gracias por elegir CRAVE!";   // frase final del ticket
+
+// Un pedido inventado para el botón "Probar ticket"
+function pedidoDePrueba() {
+  return {
+    id: 0, numero: "CRAVE-PRUEBA", hora: "21:00", creadoEn: new Date().toISOString(),
+    nombre: "Cliente de prueba", telefono: "3493 000000", direccion: "Calle de prueba 123", referencias: "Portón negro",
+    items: [
+      { cantidad: 1, nombre: "Combo individual 1", detalle: "Gaseosas: 1 × Coca-Cola; Salsas: 1 × Honey gold" },
+      { cantidad: 2, nombre: "Papas cheddar bacon", detalle: null }
+    ],
+    notas: "Sin cebolla", estadoPago: "efectivo", abonaCon: 40000, vuelto: 8500, envio: 1500, total: 31500
+  };
+}
+
+// Hora en formato 24 horas ("20:05"), como los horarios de entrega
+function horaTicket(fechaIso) {
+  return new Date(fechaIso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: ZONA_HORARIA });
+}
+
+// Cómo se cobra, en pocas palabras (es lo que mira quien entrega)
+function lineaPagoTicket(p) {
+  if (p.estadoPago === "efectivo") {
+    return "<b>COBRAR " + plata(p.total) + "</b>" + (p.abonaCon > 0 ? "<br>Abona con " + plata(p.abonaCon) + " · Vuelto " + plata(p.vuelto) : "<br>Paga justo");
+  }
+  if (p.estadoPago === "confirmado") return "<b>PAGADO</b> (transferencia)";
+  if (p.estadoPago === "sin_pago") return "<b>CANCELADO SIN PAGO</b>";
+  return "<b>TRANSFERENCIA SIN CONFIRMAR</b>";   // pendiente o demorado
+}
+
+// El HTML completo del ticket. Todo lo que escribió el cliente pasa por esc().
+function ticketHTML(p) {
+  const items = p.items.map(i =>
+    '<div class="item">' + esc(i.cantidad) + ' x ' + esc(i.nombre) + '</div>' +
+    (i.detalle ? '<div class="detalle">' + esc(i.detalle) + '</div>' : '')
+  ).join("");
+
+  const referencias = p.referencias ? '<div class="chico">' + esc(p.referencias) + '</div>' : '';
+  const nota = p.notas ? '<div class="nota"><b>NOTA:</b> ' + esc(p.notas) + '</div>' : '';
+  const envio = p.envio > 0 ? '<div class="fila"><span>Envío</span><span>' + plata(p.envio) + '</span></div>' : '';
+
+  return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Ticket ' + esc(p.numero) + '</title><style>' +
+    '@page { margin: 0; }' +
+    '* { box-sizing: border-box; }' +
+    'body { margin: 0 auto; padding: 2mm 0 8mm; width: ' + ANCHO_TICKET_MM + 'mm; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.25; color: #000; }' +
+    '.sello { display: block; width: 28mm; height: 28mm; margin: 0 auto 2mm; }' +
+    '.centro { text-align: center; }' +
+    '.numero { font-size: 18px; font-weight: 900; text-align: center; }' +
+    '.entrega { margin: 2mm 0; padding: 1mm; border: 2px solid #000; font-size: 16px; font-weight: 900; text-align: center; }' +
+    '.cliente { font-size: 14px; font-weight: 900; }' +
+    '.direccion { font-size: 14px; font-weight: 700; }' +
+    '.chico { font-size: 11px; }' +
+    'hr { margin: 2mm 0; border: 0; border-top: 1px dashed #000; }' +
+    '.item { margin-top: 1mm; font-size: 13px; font-weight: 900; }' +
+    '.detalle { padding-left: 3mm; font-size: 11px; }' +
+    '.nota { margin-top: 2mm; padding: 1mm; border: 1px solid #000; font-size: 12px; }' +
+    '.fila { display: flex; justify-content: space-between; margin-top: 1mm; }' +
+    '.total { display: flex; justify-content: space-between; margin-top: 1mm; font-size: 16px; font-weight: 900; }' +
+    '.pago { margin-top: 2mm; padding: 1mm; border: 2px solid #000; text-align: center; font-size: 13px; }' +
+    '</style></head><body>' +
+    '<img class="sello" src="/img/sello.png" alt="CRAVE">' +
+    '<div class="numero">' + esc(p.numero) + '</div>' +
+    '<div class="entrega">ENTREGA ' + esc(p.hora) + '</div>' +
+    '<div class="cliente">' + esc(p.nombre) + '</div>' +
+    '<div class="chico">Tel: ' + esc(p.telefono) + '</div>' +
+    '<div class="direccion">' + esc(p.direccion) + '</div>' + referencias +
+    '<hr>' + items + nota + '<hr>' +
+    envio +
+    '<div class="total"><span>TOTAL</span><span>' + plata(p.total) + '</span></div>' +
+    '<div class="pago">' + lineaPagoTicket(p) + '</div>' +
+    '<div class="centro chico" style="margin-top:3mm">Pedido hecho a las ' + horaTicket(p.creadoEn) + '<br>' + esc(TICKET_PIE) + '</div>' +
+    '</body></html>';
+}
+
+// Manda un HTML a imprimir desde un marco invisible. Espera a que cargue el logo (o 3 segundos como máximo).
+function imprimirHTML(html) {
+  return new Promise((resolver) => {
+    const marco = document.createElement("iframe");
+    marco.setAttribute("aria-hidden", "true");
+    marco.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;";
+    document.body.appendChild(marco);
+    const doc = marco.contentDocument;
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    let yaImprimio = false;
+    const imprimir = () => {
+      if (yaImprimio) return;
+      yaImprimio = true;
+      try {
+        marco.contentWindow.focus();
+        marco.contentWindow.print();
+      } catch {
+        mostrarAviso("No se pudo imprimir el ticket.");
+      }
+      setTimeout(() => { marco.remove(); resolver(); }, 4000);   // margen para que la impresora reciba el trabajo
+    };
+
+    const sinCargar = [...doc.images].filter(imagen => !imagen.complete);
+    if (sinCargar.length === 0) {
+      setTimeout(imprimir, 100);
+    } else {
+      let faltan = sinCargar.length;
+      const cargada = () => { faltan--; if (faltan === 0) imprimir(); };
+      sinCargar.forEach(imagen => { imagen.onload = cargada; imagen.onerror = cargada; });
+      setTimeout(imprimir, 3000);
+    }
+  });
+}
+
+// Pone un ticket en la fila. Si hay otro imprimiéndose, espera su turno.
+function encolarImpresion(pedido) {
+  colaImpresion.push(pedido);
+  procesarCola();
+}
+
+async function procesarCola() {
+  if (imprimiendo) return;
+  imprimiendo = true;
+  while (colaImpresion.length > 0) {
+    await imprimirHTML(ticketHTML(colaImpresion.shift()));
+  }
+  imprimiendo = false;
+}
+
+function marcarImpreso(id) {
+  idsImpresos.add(id);
+  const ultimos = [...idsImpresos].slice(-300);   // solo recordamos los últimos 300 para que la lista no crezca sin fin
+  idsImpresos = new Set(ultimos);
+  guardar("crave_impresos", JSON.stringify(ultimos));
+}
+
+// Si esta PC imprime sola: todo pedido en curso que todavía no salió por la impresora se manda a imprimir.
+// Se llama después de cada carga de pedidos (cada 10 segundos).
+function imprimirPendientes() {
+  if (!autoImpresion) return;
+  pedidos
+    .filter(p => ESTADOS_ACTIVOS.includes(p.estado) && !idsImpresos.has(p.id))
+    .sort((a, b) => a.id - b.id)   // el más viejo primero
+    .forEach(p => { marcarImpreso(p.id); encolarImpresion(p); });
+}
+
+function alternarAutoImpresion() {
+  autoImpresion = !autoImpresion;
+  guardar("crave_autoimpresion", autoImpresion ? "1" : "0");
+  if (autoImpresion) {
+    // Lo que ya está en pantalla no se imprime solo: para esos queda el botón "Reimprimir ticket"
+    pedidos.forEach(p => marcarImpreso(p.id));
+    pedirPantallaEncendida();
+    mostrarAviso("Impresión automática activada. Los pedidos que ya estaban en pantalla no se imprimen: usá \"Reimprimir ticket\".");
+  } else {
+    soltarPantallaEncendida();
+    mostrarAviso("");
+  }
+  dibujarImpresion();
+}
+
+function dibujarImpresion() {
+  const boton = $("boton-impresion");
+  boton.textContent = autoImpresion ? "Imprimir solo: sí" : "Imprimir solo: no";
+  boton.setAttribute("aria-pressed", autoImpresion ? "true" : "false");
+}
+
+// Pide al navegador que no apague la pantalla (si la laptop se duerme, no llegan los pedidos).
+// Hay que volver a pedirlo cada vez que la pestaña vuelve a verse.
+async function pedirPantallaEncendida() {
+  try {
+    if ("wakeLock" in navigator && !bloqueoPantalla) {
+      bloqueoPantalla = await navigator.wakeLock.request("screen");
+      bloqueoPantalla.addEventListener("release", () => { bloqueoPantalla = null; });
+    }
+  } catch { /* si no se puede, hay que configurar Windows para que no suspenda */ }
+}
+
+function soltarPantallaEncendida() {
+  if (bloqueoPantalla) { bloqueoPantalla.release(); bloqueoPantalla = null; }
 }
 
 // ---------- Dibujar pedidos ----------
@@ -367,6 +567,8 @@ function botonesPedido(p) {
   if (p.estadoPago === "confirmado" && p.estado !== "cancelado") {
     botones.push('<button type="button" class="btn-estado secundario" data-accion="pago" data-id="' + p.id + '" data-confirmado="false">Deshacer pago confirmado</button>');
   }
+  // Para volver a imprimir el ticket (se rompió, se tiró, salió cortado...)
+  botones.push('<button type="button" class="btn-estado secundario" data-accion="imprimir" data-id="' + p.id + '">Reimprimir ticket</button>');
   // Cancelar pide dos toques seguidos para evitar cancelar por error
   if (ESTADOS_ACTIVOS.includes(p.estado)) {
     const esperaCancelar = confirmando === "cancelar:" + p.id;
@@ -575,6 +777,13 @@ $("panel").addEventListener("click", async (evento) => {
       await refrescar();
     } else if (accion === "sonido") {
       alternarSonido();
+    } else if (accion === "auto-impresion") {
+      alternarAutoImpresion();
+    } else if (accion === "probar-impresion") {
+      encolarImpresion(pedidoDePrueba());
+    } else if (accion === "imprimir") {
+      const pedido = pedidos.find(p => p.id === Number(boton.dataset.id));
+      if (pedido) { marcarImpreso(pedido.id); encolarImpresion(pedido); }
     } else if (accion === "salir") {
       await fetch("/api/admin/logout", { method: "POST" });
       mostrarLogin();
@@ -626,7 +835,10 @@ $("panel").addEventListener("click", async (evento) => {
 
 // Al volver a la pestaña, actualizamos enseguida
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !$("panel").hidden) refrescar();
+  if (!document.hidden && !$("panel").hidden) {
+    refrescar();
+    if (autoImpresion) pedirPantallaEncendida();
+  }
 });
 
 revisarSesion();
