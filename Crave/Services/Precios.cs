@@ -39,4 +39,19 @@ public static class Precios
         long ahorro = normal - conDescuento;
         return (int)(ahorro * 100 / normal);   // la división entre enteros ya redondea para abajo
     }
+
+    // El tope sirve para atajar un cero de más al tipear (150000 en vez de 15000). Si algún día un producto cuesta más, se sube acá.
+    public const int PrecioMaximo = 1_000_000;
+
+    // Revisa un cambio de precio. Devuelve el motivo si está mal, o null si se puede guardar.
+    //   precio: el precio normal nuevo
+    //   precioPromo: el de lanzamiento nuevo (null = el producto no tiene)
+    public static string? MotivoPrecioInvalido(int precio, int? precioPromo)
+    {
+        if (precio <= 0 || precio > PrecioMaximo)
+            return "El precio tiene que estar entre $1 y $1.000.000.";   // si cambiás PrecioMaximo, cambiá también este texto
+        if (precioPromo is int promo && (promo <= 0 || promo >= precio))
+            return "El precio de lanzamiento tiene que ser mayor que $0 y menor que el normal.";
+        return null;
+    }
 }

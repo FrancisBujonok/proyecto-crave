@@ -26,6 +26,7 @@ const $ = (id) => document.getElementById(id);
 // ---------- Estado de la pantalla ----------
 let pedidos = [];
 let productos = [];
+let editandoPrecioId = null;   // id del producto que se está editando en la ventanita del lápiz (null = ninguno)
 let salsas = [];              // las salsas de los combos (se marcan agotadas igual que los productos)
 let config = null;            // configuración del local (abierto/cerrado, horarios, cupo...)
 let vista = "pedidos";        // "pedidos", "productos" o "config"
@@ -659,6 +660,9 @@ function precioProducto(p) {
   return '<span class="producto-precio">' + texto + '</span>';
 }
 
+// El dibujo del lápiz (SVG chico, sin archivos aparte)
+const ICONO_LAPIZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+
 function dibujarProductos() {
   // Agrupamos por categoría respetando el orden en que llegan
   const grupos = new Map();
@@ -672,8 +676,11 @@ function dibujarProductos() {
     html += '<div class="grupo"><h2>' + esc(categoria) + '</h2>' + lista.map(p =>
       '<div class="producto' + (p.agotado ? ' agotado' : '') + '">' +
       '<span class="producto-nombre">' + esc(p.nombre) + precioProducto(p) + '</span>' +
+      '<span class="producto-acciones">' +
+      '<button type="button" class="btn-lapiz" aria-label="Cambiar precio: ' + esc(p.nombre) + '" data-accion="editar-precio" data-id="' + esc(p.id) + '">' + ICONO_LAPIZ + '</button>' +
       '<button type="button" class="interruptor" role="switch" aria-checked="' + p.agotado + '" aria-label="Agotado: ' + esc(p.nombre) + '" ' +
       'data-accion="agotado" data-id="' + esc(p.id) + '" data-agotado="' + (!p.agotado) + '">' + (p.agotado ? 'Agotado' : 'Disponible') + '</button>' +
+      '</span>' +
       '</div>'
     ).join("") + '</div>';
   });
@@ -746,6 +753,79 @@ async function cambiarAgotado(id, agotado) {
   await cargarProductos();
 }
 
+// ---------- Cambiar el precio de un producto (lápiz) ----------
+
+// Abre la ventanita con los precios actuales del producto. La ventana vive fuera de la lista, así que las
+// actualizaciones automáticas (cada 10 segundos) no la cierran ni borran lo que se está escribiendo.
+function abrirPrecio(id) {
+  const producto = productos.find(p => p.id === id);
+  if (!producto) return;
+  editandoPrecioId = id;
+  $("precio-titulo").textContent = producto.nombre;
+  $("precio-normal").value = producto.precio;
+  $("precio-error").textContent = "";
+  // El precio de lanzamiento solo se edita en los productos que ya tienen uno
+  const tienePromo = producto.precioPromo != null;
+  $("precio-promo-campo").hidden = !tienePromo;
+  $("precio-promo").value = tienePromo ? producto.precioPromo : "";
+  $("dialogo-precio").showModal();
+  $("precio-normal").focus();
+  $("precio-normal").select();
+}
+
+function cerrarPrecio() {
+  editandoPrecioId = null;
+  $("dialogo-precio").close();
+}
+
+// Un número entero positivo, o null si está vacío o mal escrito ("12,5", "abc")
+function leerPrecio(texto) {
+  const limpio = String(texto).trim();
+  if (!/^[0-9]+$/.test(limpio)) return null;
+  return Number(limpio);
+}
+
+$("form-precio").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  if (editandoPrecioId === null) return;
+  const producto = productos.find(p => p.id === editandoPrecioId);
+  if (!producto) { cerrarPrecio(); return; }
+
+  const precio = leerPrecio($("precio-normal").value);
+  if (precio === null || precio <= 0) {
+    $("precio-error").textContent = "Escribí el precio con números, sin puntos ni comas.";
+    return;
+  }
+  let precioPromo = null;
+  if (producto.precioPromo != null) {
+    precioPromo = leerPrecio($("precio-promo").value);
+    if (precioPromo === null || precioPromo <= 0) {
+      $("precio-error").textContent = "Escribí el precio de lanzamiento con números, sin puntos ni comas.";
+      return;
+    }
+    if (precioPromo >= precio) {
+      $("precio-error").textContent = "El precio de lanzamiento tiene que ser menor que el normal.";
+      return;
+    }
+  }
+
+  $("boton-precio").disabled = true;
+  try {
+    const { ok, datos } = await api("/productos/" + encodeURIComponent(producto.id) + "/precio", "PATCH", { precio, precioPromo });
+    if (ok) {
+      cerrarPrecio();
+      await cargarProductos();   // volvemos a pedir la lista para mostrar lo que realmente quedó en la base
+    } else {
+      $("precio-error").textContent = (datos && datos.error) || "No se pudo guardar el precio. Probá de nuevo.";
+    }
+  } catch (error) {
+    if (error.message !== "sin-sesion") $("precio-error").textContent = "No hay conexión. Probá de nuevo.";
+    else cerrarPrecio();
+  } finally {
+    $("boton-precio").disabled = false;
+  }
+});
+
 function cambiarVista(nueva) {
   vista = nueva;
   $("vista-pedidos").hidden = vista !== "pedidos";
@@ -766,6 +846,10 @@ $("panel").addEventListener("click", async (evento) => {
   try {
     if (accion === "vista") {
       cambiarVista(boton.dataset.vista);
+    } else if (accion === "editar-precio") {
+      abrirPrecio(boton.dataset.id);
+    } else if (accion === "cerrar-precio") {
+      cerrarPrecio();
     } else if (accion === "filtro") {
       filtro = boton.dataset.filtro;
       dibujarPedidos();

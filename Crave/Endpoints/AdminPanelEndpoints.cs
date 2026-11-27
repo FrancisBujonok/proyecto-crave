@@ -46,13 +46,17 @@ public static class AdminPanelEndpoints
             return Results.Ok(new { ok = true });
         });
 
-        // Lista de productos para marcar agotados
+        // Lista de productos para marcar agotados o cambiarles el precio
         admin.MapGet("/productos", async (IAdminService servicio) =>
             Results.Ok(await servicio.Productos()));
 
         // Marcar o desmarcar "agotado". Body: { "agotado": true }
         admin.MapPatch("/productos/{id}/agotado", async (string id, CambioAgotado cambio, IAdminService servicio) =>
             Responder(await servicio.CambiarAgotado(id, cambio.Agotado)));
+
+        // Cambiar el precio. Body: { "precio": 17900, "precioPromo": 14000 } (precioPromo null si el producto no tiene)
+        admin.MapPatch("/productos/{id}/precio", async (string id, CambioPrecio cambio, IAdminService servicio) =>
+            Responder(await servicio.CambiarPrecio(id, cambio.Precio, cambio.PrecioPromo)));
 
         // Salsas: lista y "agotada". Body: { "agotado": true }
         admin.MapGet("/salsas", async (IAdminService servicio) =>

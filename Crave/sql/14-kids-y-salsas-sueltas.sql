@@ -3,8 +3,9 @@
 -- Pegá este archivo en el SQL Editor de Supabase y tocá "Run". Se puede correr más de una vez.
 -- No hace falta subir código: la página lee todo de la base. Rige al recargar la tienda.
 --
--- ANTES DE CORRERLO: poné el precio real de las salsas en la línea marcada con "PRECIO" (abajo).
--- Está en 1000 de ejemplo.
+-- Las 4 salsas salen a 1500 cada una (línea marcada con "PRECIO", abajo).
+-- Correrlo una sola vez: si después cambiás el precio de las salsas desde el panel (lápiz en Productos), volver a correrlo
+-- las deja otra vez en 1500.
 --
 -- Qué hace:
 --   1) Los 4 combos kids de hamburguesa (cheddar, fresh, crispy club y sweet) dejan de llevar salsa a elección.
@@ -32,12 +33,12 @@ on conflict (id) do update set
 
 -- Columnas: id, categoria_id, nombre, descripcion, precio, icono, orden
 -- (precio_promo queda vacío: las salsas no tienen precio de lanzamiento)
--- PRECIO: cambiá el 1000 de las 4 líneas por el precio real (es en pesos, sin puntos)
+-- PRECIO: 1500 cada una (en pesos, sin puntos)
 insert into productos (id, categoria_id, nombre, descripcion, precio, icono, orden) values
-  ('ext-chickfila', 'salsas', 'Chick-fil-A', 'Pote de salsa.', 1000, 'salsa', 1),
-  ('ext-crave',     'salsas', 'CRAVE',       'Pote de salsa.', 1000, 'salsa', 2),
-  ('ext-honey',     'salsas', 'Honey gold',  'Pote de salsa.', 1000, 'salsa', 3),
-  ('ext-hotmayo',   'salsas', 'Hot mayo',    'Pote de salsa.', 1000, 'salsa', 4)
+  ('ext-chickfila', 'salsas', 'Chick-fil-A', 'Pote de salsa.', 1500, 'salsa', 1),
+  ('ext-crave',     'salsas', 'CRAVE',       'Pote de salsa.', 1500, 'salsa', 2),
+  ('ext-honey',     'salsas', 'Honey gold',  'Pote de salsa.', 1500, 'salsa', 3),
+  ('ext-hotmayo',   'salsas', 'Hot mayo',    'Pote de salsa.', 1500, 'salsa', 4)
 on conflict (id) do update set
   categoria_id = excluded.categoria_id,
   nombre       = excluded.nombre,

@@ -159,7 +159,7 @@ El plan gratuito de Render da 750 horas por mes entre todos los servicios gratui
 
 ## Cambiar la carta
 
-Se hace desde Supabase, sin tocar código: Table Editor -> `productos`. Para marcar algo como agotado, poné `agotado` en true (o usá el panel). Para cambiar un precio, editá `precio` (normal) o `precio_promo` (lanzamiento). Los cambios se ven al recargar la página.
+Se hace desde Supabase, sin tocar código: Table Editor -> `productos`. Para marcar algo como agotado, poné `agotado` en true (o usá el panel). Para cambiar un precio, lo más fácil es el lápiz del panel (pestaña Productos); también se puede editar `precio` (normal) o `precio_promo` (lanzamiento) en Supabase. Los cambios se ven al recargar la página.
 Los precios son los de la lista del cliente del 27/10/2026 (`sql/08-lanzamiento.sql`).
 
 ## Semana de lanzamiento (precios de lanzamiento)
@@ -194,7 +194,9 @@ Algunos productos (Combo individual, Combo para 2 y 3, Familiar para 4, 5 y 6 y 
 
 ## Panel de administración (/admin)
 
-Es la pantalla del local: pedidos de hoy (se actualiza sola cada 10 segundos), cambio de estado y productos agotados.
+Es la pantalla del local: pedidos de hoy (se actualiza sola cada 10 segundos), cambio de estado, productos agotados y cambio de precios.
+
+**Cambiar un precio:** pestaña Productos, lápiz al lado del producto, escribir el precio nuevo y Guardar. Si el producto tiene precio de lanzamiento, también se edita ahí (tiene que ser menor que el normal). Rige desde el próximo pedido; los pedidos ya hechos no cambian. El servidor rechaza precios de $0 o de más de $1.000.000 (`Precios.PrecioMaximo`). Si cambiás un precio desde el panel, no vuelvas a correr un SQL de carga viejo (02, 08 o 14): pisaría el precio con el que traía el archivo. La dirección es `PATCH /api/admin/productos/{id}/precio`.
 
 1. En Supabase, correr `sql/03-claves-sesion.sql` (una sola vez). Guarda las claves de la sesión para que un deploy no la cierre.
 2. Contraseña en tu PC: `dotnet user-secrets set "Admin:Password" "tu-contraseña-larga"` (10 caracteres o más).

@@ -124,6 +124,17 @@ input { width: 100%; padding: 14px; font: inherit; color: var(--texto); backgrou
 .producto-precio { display: block; font-size: .8125rem; color: var(--apagado); font-weight: 500; }
 .interruptor { min-width: 104px; min-height: 44px; padding: 6px 12px; font-size: .8125rem; font-weight: 900; text-transform: uppercase; color: var(--texto); background: transparent; border: 1.5px solid var(--linea); border-radius: 999px; }
 .interruptor[aria-checked="true"] { color: #fff; background: var(--rojo); border-color: var(--rojo); }
+.producto-acciones { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.btn-lapiz { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--texto); background: transparent; border: 1.5px solid var(--linea); border-radius: 50%; }
+.btn-lapiz svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn-lapiz:hover { border-color: var(--texto); }
+
+/* ---------- Ventanita de precio ---------- */
+.dialogo { margin: auto; width: min(92vw, 380px); padding: 20px; color: var(--texto); background: var(--tarjeta); border: 1.5px solid var(--linea); border-radius: 20px; }
+.dialogo::backdrop { background: rgba(0, 0, 0, .7); }
+.dialogo h2 { font-size: 1.125rem; font-weight: 900; }
+.dialogo small { color: var(--apagado); font-size: .75rem; }
+.dialogo-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* ---------- Pantallas grandes ---------- */
 @media (min-width: 720px) {

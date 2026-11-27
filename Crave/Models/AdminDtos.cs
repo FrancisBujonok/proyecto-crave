@@ -7,6 +7,7 @@ namespace Crave.Models;
 public record CambioEstado(string? Estado);
 public record CambioAgotado(bool Agotado);
 public record CambioPago(bool Confirmado);   // true = "transferencia recibida", false = deshacerlo
+public record CambioPrecio(int Precio, int? PrecioPromo);   // precio normal y, si el producto tiene, el de lanzamiento (null = sin precio de lanzamiento)
 
 // ---------- Lo que se le responde al panel ----------
 public class PedidoAdmin
@@ -52,10 +53,11 @@ public class ProductoAdmin
     public bool Proximamente { get; set; }
 }
 
-// Resultado de un cambio: Ok = salió bien. Si no, Codigo es el número HTTP (404, 409...) y Mensaje explica por qué.
+// Resultado de un cambio: Ok = salió bien. Si no, Codigo es el número HTTP (400, 404, 409...) y Mensaje explica por qué.
 public record ResultadoAdmin(bool Ok, int Codigo, string? Mensaje)
 {
     public static ResultadoAdmin Hecho() => new(true, 200, null);
+    public static ResultadoAdmin Invalido(string mensaje) => new(false, 400, mensaje);
     public static ResultadoAdmin NoExiste(string mensaje) => new(false, 404, mensaje);
     public static ResultadoAdmin NoPermitido(string mensaje) => new(false, 409, mensaje);
 }

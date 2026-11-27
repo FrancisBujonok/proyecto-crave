@@ -121,6 +121,27 @@ public class AdminService : IAdminService
         return ResultadoAdmin.Hecho();
     }
 
+    // Cambia el precio de un producto (y el de lanzamiento, si el producto tiene). Las reglas están en Precios.MotivoPrecioInvalido.
+    // Rige desde el próximo pedido: los pedidos ya hechos guardan su propia copia del precio y no cambian.
+    public async Task<ResultadoAdmin> CambiarPrecio(string id, int precio, int? precioPromo)
+    {
+        string? motivo = Precios.MotivoPrecioInvalido(precio, precioPromo);
+        if (motivo != null)
+            return ResultadoAdmin.Invalido(motivo);
+
+        var producto = await _db.Productos.FirstOrDefaultAsync(p => p.Id == id);
+        if (producto == null)
+            return ResultadoAdmin.NoExiste("Ese producto no existe.");
+
+        if (producto.Precio != precio || producto.PrecioPromo != precioPromo)
+        {
+            producto.Precio = precio;
+            producto.PrecioPromo = precioPromo;
+            await _db.SaveChangesAsync();
+        }
+        return ResultadoAdmin.Hecho();
+    }
+
     // Las salsas, en el orden de la ventana de elección
     public async Task<List<Salsa>> Salsas()
     {

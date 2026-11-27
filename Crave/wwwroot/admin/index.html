@@ -59,7 +59,7 @@
       </section>
 
       <section id="vista-productos" hidden>
-        <p class="ayuda">Marcá "Agotado" y el producto deja de poder pedirse. Si es una gaseosa o una salsa, tampoco se ofrece en los combos. Los clientes lo ven al recargar la carta.
+        <p class="ayuda">Tocá el lápiz para cambiar el precio de un producto. Marcá "Agotado" y el producto deja de poder pedirse. Si es una gaseosa o una salsa, tampoco se ofrece en los combos. Los clientes lo ven al recargar la carta.
           El precio de lanzamiento aparece al lado del normal y solo se cobra con los precios de lanzamiento activados (el cartel de arriba).</p>
         <div id="lista-productos"></div>
       </section>
@@ -113,6 +113,28 @@
         </form>
       </section>
     </main>
+
+    <!-- Ventanita para cambiar el precio de un producto (se abre con el lápiz; la llena admin.js) -->
+    <dialog id="dialogo-precio" class="dialogo" aria-labelledby="precio-titulo">
+      <form id="form-precio" novalidate>
+        <h2 id="precio-titulo"></h2>
+        <div class="campo">
+          <label for="precio-normal">Precio ($)</label>
+          <input id="precio-normal" type="number" inputmode="numeric" min="1" step="1" required>
+        </div>
+        <div class="campo" id="precio-promo-campo" hidden>
+          <label for="precio-promo">Precio de lanzamiento ($)</label>
+          <input id="precio-promo" type="number" inputmode="numeric" min="1" step="1">
+          <small>Tiene que ser menor que el precio normal. Solo se cobra con los precios de lanzamiento activados.</small>
+        </div>
+        <small>Rige desde el próximo pedido. Los pedidos ya hechos no cambian.</small>
+        <p class="error" id="precio-error" role="alert"></p>
+        <div class="dialogo-botones">
+          <button type="button" class="btn-estado secundario" data-accion="cerrar-precio">Cancelar</button>
+          <button type="submit" class="btn-estado" id="boton-precio">Guardar</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 
   <script src="admin.js"></script>
